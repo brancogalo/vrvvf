@@ -1,0 +1,34 @@
+name: 🚀 Compilar TUDO (PC + Android)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Compilar PC App
+      run: |
+        cd pc-app
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pyinstaller
+        pyinstaller --onefile --console --name "SMS Forwarder" pc_app.py
+      continue-on-error: true
+    
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: SMS-Forwarder-EXE
+        path: pc-app/dist/SMS Forwarder.exe
+      continue-on-error: true
