@@ -6,29 +6,84 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-pc:
+    name: Compilar PC App EXE
     runs-on: windows-latest
     
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     
     - name: Setup Python
       uses: actions/setup-python@v4
       with:
         python-version: '3.11'
     
-    - name: Compilar PC App
+    - name: 📦 Instalar dependências
       run: |
-        cd pc-app
         python -m pip install --upgrade pip
+        cd pc-app
         pip install -r requirements.txt
         pip install pyinstaller
+    
+    - name: 🔨 Compilar EXE
+      run: |
+        cd pc-app
         pyinstaller --onefile --console --name "SMS Forwarder" pc_app.py
       continue-on-error: true
     
-    - name: Upload Artifact
-      uses: actions/upload-artifact@v3
+    - name: 📤 Upload EXE
+      uses: actions/upload-artifact@v4
       with:
         name: SMS-Forwarder-EXE
         path: pc-app/dist/SMS Forwarder.exe
+      continue-on-error: true
+    
+    - name: 🎯 Criar Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: pc-app/dist/SMS Forwarder.exe
+        tag_name: pc-app-v1.0
+        name: PC App - SMS Forwarder.exe
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      continue-on-error: true
+
+  build-android:
+    name: Compilar Android APK
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Java
+      uses: actions/setup-java@v4
+      with:
+        java-version: '11'
+        distribution: 'temurin'
+    
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v3
+    
+    - name: 🔨 Compilar APK
+      run: |
+        cd android-app
+        chmod +x gradlew
+        ./gradlew assembleDebug
+      continue-on-error: true
+    
+    - name: 📤 Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: SMS-Forwarder-APK
+        path: android-app/app/build/outputs/apk/debug/app-debug.apk
+      continue-on-error: true
+    
+    - name: 🎯 Criar Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: android-app/app/build/outputs/apk/debug/app-debug.apk
+        tag_name: android-apk-v1.0
+        name: Android App - app-debug.apk
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       continue-on-error: true
